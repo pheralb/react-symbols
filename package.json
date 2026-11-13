@@ -2,7 +2,7 @@
   "name": "@react-symbols/workspace",
   "author": "@pheralb_",
   "private": true,
-  "packageManager": "pnpm@11.1.1",
+  "packageManager": "pnpm@12.11.2",
   "workspaces": [
     "website",
     "library"
@@ -27,11 +27,11 @@
     "gen-from-vstheme": "node utils/gen-from-icon-vstheme.mjs"
   },
   "devDependencies": {
-    "@changesets/cli": "2.31.0",
-    "@types/node": "22.19.17",
-    "prettier": "3.8.3",
-    "prettier-plugin-tailwindcss": "0.8.0",
-    "turbo": "latest"
+    "@changesets/cli": "3.0.3",
+    "@types/node": "24.19.2",
+    "prettier": "3.10.1",
+    "prettier-plugin-tailwindcss": "0.8.1",
+    "turbo": "2.11.11"
   },
   "engines": {
     "node": ">=18.0.0",
