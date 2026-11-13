@@ -6,3 +6,5 @@ allowBuilds:
   msw: true
   sharp: true
   unrs-resolver: true
+minimumReleaseAgeExclude:
+  - sugar-high@2.7.0
