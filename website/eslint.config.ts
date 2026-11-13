@@ -1,8 +1,7 @@
 import globals from "globals";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { includeIgnoreFile } from "@eslint/compat";
-import { defineConfig, globalIgnores } from "eslint/config";
+import { defineConfig, globalIgnores, includeIgnoreFile } from "eslint/config";
 
 // Plugins
 import js from "@eslint/js";
