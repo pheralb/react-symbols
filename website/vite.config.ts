@@ -6,13 +6,15 @@ import tailwindcss from "@tailwindcss/vite";
 import devtoolsJson from "vite-plugin-devtools-json";
 import { reactRouter } from "@react-router/dev/vite";
 
+const dirname = import.meta.dirname;
+
 export default defineConfig({
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "app"),
-      "@react-symbols/icons": path.resolve(__dirname, "../library/src"),
+      "@": path.resolve(dirname, "app"),
+      "@react-symbols/icons": path.resolve(dirname, "../library/src"),
       "@react-symbols/icons/utils": path.resolve(
-        __dirname,
+        dirname,
         "../library/src/utils",
       ),
     },
