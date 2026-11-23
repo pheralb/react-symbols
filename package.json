@@ -24,13 +24,17 @@
     "version-packages": "changeset version",
     "release": "turbo build --filter=@react-symbols/website^... && changeset publish",
     "beta:release": "turbo build --filter=@react-symbols/website^... && changeset publish --tag beta",
-    "gen-from-vstheme": "node utils/gen-from-icon-vstheme.mjs"
+    "gen-from-vstheme": "node utils/gen-from-icon-vstheme.mjs",
+    "gen-missing-icons": "node utils/gen-missing-icons.mjs"
   },
   "devDependencies": {
     "@changesets/cli": "3.0.3",
+    "@svgr/core": "8.1.0",
+    "@svgr/plugin-jsx": "8.1.0",
     "@types/node": "24.19.2",
     "prettier": "3.10.1",
     "prettier-plugin-tailwindcss": "0.8.1",
+    "svgo": "4.1.0",
     "turbo": "2.11.11"
   },
   "engines": {
