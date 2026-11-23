@@ -1,108 +1,117 @@
 import fs from "fs";
 import path from "path";
 
-import { fileURLToPath } from "url";
 import { execSync } from "child_process";
 import { pascalToTitle } from "../utils";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(
-  path.dirname(path.dirname(path.dirname(__filename))),
-);
+const ROOT = path.join(import.meta.dirname, "..", "..", "..");
+const WEBSITE_DIR = path.join(ROOT, "website");
+const LIBRARY_SRC = path.join(ROOT, "library", "src");
+const ICONS_DIR = path.join(WEBSITE_DIR, ".registry");
+const SOURCES_DIR = path.join(WEBSITE_DIR, "public", "r", "sources");
+const LIBRARY_PACKAGE = "@react-symbols/icons";
+const ENTRIES = ["files", "folders", "fluent"] as const;
 
-interface RegistryFile {
-  path: string;
-  type: "registry:ui" | "registry:component";
-}
+type Entry = (typeof ENTRIES)[number];
 
 interface RegistryItem {
   name: string;
   type: "registry:ui";
   title: string;
   description: string;
+  dependencies: string[];
   registryDependencies: string[];
-  files: RegistryFile[];
+  files: { path: string; type: "registry:ui" }[];
 }
 
-interface Registry {
-  $schema: string;
-  name: string;
-  homepage: string;
-  items: RegistryItem[];
+interface Icon {
+  componentName: string;
+  itemName: string;
+  entry: Entry;
+  sourcePath: string;
 }
 
-function generateRegistryItems(
-  directory: string,
-  prefix: string = "",
-): RegistryItem[] {
-  const items: RegistryItem[] = [];
-  const files = fs.readdirSync(directory);
+const toItemName = (componentName: string) =>
+  componentName.charAt(0).toLowerCase() + componentName.slice(1);
 
-  for (const file of files) {
-    const filePath = path.join(directory, file);
-    const stat = fs.statSync(filePath);
+function getLibraryIcons(entry: Entry): Icon[] {
+  const content = fs.readFileSync(
+    path.join(LIBRARY_SRC, `${entry}.tsx`),
+    "utf-8",
+  );
+  const exports = content.matchAll(
+    /export\s*\{\s*default\s+as\s+(\w+)\s*\}\s*from\s*"\.\/(.+?)";/g,
+  );
 
-    if (stat.isFile() && file.endsWith(".tsx")) {
-      const componentName = file.replace(".tsx", "");
-      const fileName = file;
-      const filePath = prefix
-        ? `../library/src/library/${prefix}/${fileName}`
-        : `../library/src/library/${fileName}`;
-
-      items.push({
-        name: componentName,
-        type: "registry:ui",
-        title: pascalToTitle(componentName),
-        description: `${pascalToTitle(componentName)} icon component.`,
-        registryDependencies: [],
-        files: [
-          {
-            path: filePath,
-            type: "registry:ui",
-          },
-        ],
-      });
-    }
-  }
-
-  return items;
+  return [...exports].map(([, componentName, importPath]) => ({
+    componentName,
+    itemName: toItemName(componentName),
+    entry,
+    sourcePath: path.join(LIBRARY_SRC, `${importPath}.tsx`),
+  }));
 }
+
+const iconWrapper = ({ componentName, entry }: Icon) =>
+  `import { ${componentName} } from "${LIBRARY_PACKAGE}/${entry}";
+
+export { ${componentName} };
+export default ${componentName};
+`;
 
 function generateRegistry(): void {
-  const srcLibraryPath = path.join(__dirname, "library", "src", "library");
-  const foldersPath = path.join(srcLibraryPath, "folders");
-  const outputPath = path.join(__dirname, "website", "registry.json");
-  const libraryItems = generateRegistryItems(srcLibraryPath);
+  const icons = ENTRIES.flatMap(getLibraryIcons).sort((a, b) =>
+    a.itemName.localeCompare(b.itemName),
+  );
 
-  let folderItems: RegistryItem[] = [];
+  fs.rmSync(ICONS_DIR, { recursive: true, force: true });
+  fs.mkdirSync(ICONS_DIR, { recursive: true });
 
-  if (fs.existsSync(foldersPath)) {
-    folderItems = generateRegistryItems(foldersPath, "folders");
-  }
+  const items: RegistryItem[] = icons.map((icon) => {
+    const fileName = `${icon.itemName}.tsx`;
+    fs.writeFileSync(path.join(ICONS_DIR, fileName), iconWrapper(icon));
 
-  const allItems = [...libraryItems, ...folderItems];
+    const title = pascalToTitle(icon.componentName);
+    return {
+      name: icon.itemName,
+      type: "registry:ui",
+      title,
+      description: `${title} icon component.`,
+      dependencies: [LIBRARY_PACKAGE],
+      registryDependencies: [],
+      files: [{ path: `.registry/${fileName}`, type: "registry:ui" }],
+    };
+  });
 
-  allItems.sort((a, b) => a.name.localeCompare(b.name));
-
-  const registry: Registry = {
+  const registry = {
     $schema: "https://ui.shadcn.com/schema/registry.json",
     name: "react-symbols",
-    homepage: "https://react-symbols.vercel.app",
-    items: allItems,
+    homepage: "https://react-symbols.pheralb.dev",
+    items,
   };
 
-  fs.writeFileSync(outputPath, JSON.stringify(registry, null, 2));
+  fs.writeFileSync(
+    path.join(WEBSITE_DIR, "registry.json"),
+    JSON.stringify(registry, null, 2),
+  );
 
+  const count = (entry: Entry) => icons.filter((i) => i.entry === entry).length;
   console.log(`|- ✅ registry.json generated successfully`);
   console.log(
-    `📦 Total components: ${allItems.length} / Files: ${libraryItems.length} / Folders: ${folderItems.length}`,
+    `📦 Total components: ${icons.length} / Files: ${count("files")} / Folders: ${count("folders")} / Fluent: ${count("fluent")}`,
   );
 
   console.log(`\n|- 🔨 Running shadcn build...`);
-  execSync("shadcn build", { stdio: "inherit" });
+  execSync("shadcn build", { stdio: "inherit", cwd: WEBSITE_DIR });
+
+  fs.mkdirSync(SOURCES_DIR, { recursive: true });
+  for (const icon of icons) {
+    fs.copyFileSync(
+      icon.sourcePath,
+      path.join(SOURCES_DIR, `${icon.itemName}.tsx`),
+    );
+  }
 
   console.log(`\n|- ✅ Registry /public/r generated successfully`);
 }
 
-// Run the generator
 generateRegistry();

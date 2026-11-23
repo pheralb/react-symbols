@@ -22,7 +22,7 @@ import { SVG } from "@/ui/icons/svg";
 import { React } from "@/ui/icons/react";
 
 import { clipboard } from "@/utils";
-import { downloadFile, tsxToSvg } from "@/utils/svgExport";
+import { downloadFile } from "@/utils/svgExport";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/ui/tooltip";
 
 interface DownloadSVGProps {
@@ -39,97 +39,53 @@ const SvgExportOptions = ({
   const [isOpen, setOpen] = useState<boolean>(false);
   const [isLoading, setLoading] = useState<boolean>(false);
 
-  const handleDownloadAsSvg = async () => {
+  const runAction = async (action: () => Promise<void>, error: string) => {
     setLoading(true);
-    const jsonUrl = `${appConfig.registryUrl}${itemName}.json`;
-
     try {
-      const response = await axios.get(jsonUrl);
-      const json = response.data;
+      await action();
+    } catch (err) {
+      console.error("⚠️ Error exporting icon: ", err);
+      toast.error({ text: error });
+    } finally {
+      setLoading(false);
+    }
+  };
 
-      if (!json.files || !json.files.length) {
-        console.error("⚠️ Error fetching source code: ", "No files found.");
-      }
+  const getSvg = async () => {
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    return renderToStaticMarkup(<ItemIcon />);
+  };
 
-      const file = json.files[0];
-      let content = file.content as string;
-      content = content.replace(/\r\n/g, "\n");
-      content = await tsxToSvg(content);
-      downloadFile(`${itemName}.svg`, content);
+  const handleDownloadAsSvg = () =>
+    runAction(async () => {
+      downloadFile(`${itemName}.svg`, await getSvg());
       toast.success({
         text: "Downloaded SVG icon",
         icon: <ItemIcon width={24} height={24} />,
       });
-      setLoading(false);
-    } catch (error) {
-      console.error("⚠️ Error fetching source code: ", error);
-      toast.error({
-        text: "Failed to download SVG icon",
-      });
-      setLoading(false);
-    }
-  };
+    }, "Failed to download SVG icon");
 
-  const handleCopyAsSvg = async () => {
-    setLoading(true);
-    const jsonUrl = `${appConfig.registryUrl}${itemName}.json`;
-
-    try {
-      const response = await axios.get(jsonUrl);
-      const json = response.data;
-
-      if (!json.files || !json.files.length) {
-        console.error("⚠️ Error fetching source code: ", "No files found.");
-      }
-
-      const file = json.files[0];
-      let content = file.content as string;
-      content = await tsxToSvg(content);
-      await clipboard(content);
+  const handleCopyAsSvg = () =>
+    runAction(async () => {
+      await clipboard(await getSvg());
       toast.success({
         text: "Copied as SVG icon to clipboard",
         icon: <ItemIcon width={24} height={24} />,
       });
-      setLoading(false);
-    } catch (error) {
-      console.error("⚠️ Error fetching source code: ", error);
-      toast.error({
-        text: "Failed to copy as SVG icon to clipboard",
-      });
-      setLoading(false);
-    }
-  };
+    }, "Failed to copy as SVG icon to clipboard");
 
-  const handleCopyReactComponent = async () => {
-    setLoading(true);
-    const jsonUrl = `${appConfig.registryUrl}${itemName}.json`;
-
-    try {
-      const response = await axios.get(jsonUrl);
-      const json = response.data;
-
-      if (!json.files || !json.files.length) {
-        console.error("⚠️ Error fetching source code: ", "No files found.");
-      }
-
-      const file = json.files[0];
-      let content = file.content as string;
-      content = content.replace(/\r\n/g, "\n");
-
-      await clipboard(content);
+  const handleCopyReactComponent = () =>
+    runAction(async () => {
+      const response = await axios.get<string>(
+        `${appConfig.registryUrl}sources/${itemName}.tsx`,
+        { responseType: "text" },
+      );
+      await clipboard(response.data.replace(/\r\n/g, "\n"));
       toast.success({
-        text: "Copied SVG icon to clipboard",
+        text: "Copied React component to clipboard",
         icon: <ItemIcon width={24} height={24} />,
       });
-      setLoading(false);
-    } catch (error) {
-      console.error("⚠️ Error fetching source code: ", error);
-      toast.error({
-        text: "Failed to copy SVG icon to clipboard",
-      });
-      setLoading(false);
-    }
-  };
+    }, "Failed to copy React component to clipboard");
 
   return (
     <DropdownMenu open={isOpen} onOpenChange={setOpen}>
