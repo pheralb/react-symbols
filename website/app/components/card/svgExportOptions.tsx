@@ -1,8 +1,5 @@
 import { useState, type FC, type SVGProps } from "react";
 
-import { appConfig } from "@/config";
-
-import axios from "axios";
 import { toast } from "@pheralb/toast";
 import {
   CloudDownloadIcon,
@@ -76,11 +73,11 @@ const SvgExportOptions = ({
 
   const handleCopyReactComponent = () =>
     runAction(async () => {
-      const response = await axios.get<string>(
-        `${appConfig.registryUrl}sources/${itemName}.tsx`,
-        { responseType: "text" },
-      );
-      await clipboard(response.data.replace(/\r\n/g, "\n"));
+      const { transform } = await import("@svgt/core/react");
+      const component = transform(await getSvg(), {
+        output: { name: itemName },
+      });
+      await clipboard(component);
       toast.success({
         text: "Copied React component to clipboard",
         icon: <ItemIcon width={24} height={24} />,
