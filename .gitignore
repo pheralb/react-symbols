@@ -34,3 +34,5 @@ skills-lock.json
 
 # shadcn/ui Registry
 website/public/r
+website/registry.json
+website/.registry
