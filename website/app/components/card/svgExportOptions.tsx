@@ -86,7 +86,7 @@ const SvgExportOptions = ({
 
   return (
     <DropdownMenu open={isOpen} onOpenChange={setOpen}>
-      <Tooltip>
+      <Tooltip delayDuration={400}>
         <TooltipTrigger asChild>
           <DropdownMenuTrigger
             title="More options"

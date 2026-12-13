@@ -28,7 +28,7 @@ const CopyShadcnCommand = ({
     });
   };
   return (
-    <Tooltip>
+    <Tooltip delayDuration={400}>
       <TooltipTrigger asChild>
         <Button
           title="Copy shadcn/ui command"

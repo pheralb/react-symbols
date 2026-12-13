@@ -40,7 +40,7 @@ const CopyLibraryImport = ({
   };
 
   return (
-    <Tooltip>
+    <Tooltip delayDuration={400}>
       <TooltipTrigger asChild>
         <Button
           title="Copy library import"
